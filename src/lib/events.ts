@@ -13,4 +13,7 @@ const stamp = (s: string) => new Date(s).toISOString().replace(/[-:]/g, "").repl
 export function eventCalendar(e: Pick<EventView, "id" | "title" | "starts_at" | "ends_at" | "description" | "address" | "location_name">) {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Find Your North//Private Events//EN", "BEGIN:VEVENT", `UID:${e.id}@fyn-events`, `DTSTAMP:${stamp(new Date().toISOString())}`, `DTSTART:${stamp(e.starts_at)}`, `DTEND:${stamp(e.ends_at)}`, `SUMMARY:${escapeIcs(e.title)}`, `DESCRIPTION:${escapeIcs(e.description)}`, `LOCATION:${escapeIcs([e.location_name, e.address].filter(Boolean).join(", "))}`, "END:VEVENT", "END:VCALENDAR"];
   return lines.map(line => { const chars = Array.from(line); let out = "", width = 0; for (const char of chars) { const n = new TextEncoder().encode(char).length; if (width + n > 73) { out += "\r\n "; width = 1; } out += char; width += n; } return out; }).join("\r\n") + "\r\n";
-}
+}export const rsvpSchema = z.object({ guest_name: z.string().trim().min(1, "Enter your name.").max(160), response: z.enum(["yes", "maybe", "no"]), party_size: z.number().int().min(1).max(20), dietary_requirements: z.string().max(3000), notes: z.string().max(5000), consent: z.literal(true) });
+export type RsvpInput = z.input<typeof rsvpSchema>;
+/** Link that pre-fills an invite code; the gate still verifies it server-side. */
+export function inviteLink(origin: string, code: string) { return `${origin}/privevents?code=${encodeURIComponent(code)}`; }

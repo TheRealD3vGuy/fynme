@@ -1,6 +1,6 @@
 import { getCookie, setCookie, getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { EventView } from "./events";
+import type { EventView, RsvpInput } from "./events";
 import { heroSchema } from "./events";
 
 export async function digest(value: string) {
@@ -31,5 +31,14 @@ export async function readGuest() {
   }
   const details = Array.isArray(row.details) ? row.details as Array<{ heading: string; text: string }> : [];
   return { id: row.id, title: row.title, subtitle: row.subtitle, description: row.description, starts_at: row.starts_at, ends_at: row.ends_at, timezone: row.timezone, location_name: row.location_name, address: row.address, contact_email: row.contact_email, details, is_published: row.is_published, is_locked: row.is_locked, access_version: row.access_version, hero: { ...hero, image_url: await media(hero.image_url), video_url: await media(hero.video_url), slides: await Promise.all(hero.slides.map(media)) } } satisfies EventView;
+}
+export async function guestRsvp(payload: RsvpInput | null) {
+  setResponseHeader("Cache-Control", "no-store");
+  const token = getCookie("fyn-event-session");
+  if (!token) throw new Error("Your invitation is no longer active.");
+  const { data, error } = await supabaseAdmin.rpc("guest_rsvp", { session_hash: await digest(token), ...(payload ? { payload } : {}) });
+  if (error) throw new Error(error.code === "42501" ? "Your invitation is no longer active." : "Unable to save your RSVP.");
+  const row = data?.[0];
+  return row ? { guest_name: row.guest_name, response: row.response as "yes" | "maybe" | "no", party_size: row.party_size, dietary_requirements: row.dietary_requirements, notes: row.notes } : null;
 }
 export { supabaseAdmin };

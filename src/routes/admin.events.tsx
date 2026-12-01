@@ -2,12 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Users, LockOpen, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ImageDrop } from "@/components/admin/ImageDrop";
+import { InviteQr } from "@/components/admin/InviteQr";
+import { EventRsvps } from "@/components/admin/EventRsvps";
 import { listPrivateEvents, lockPrivateEvent, savePrivateEvent } from "@/lib/events.functions";
 import { heroSchema, type EventDraft } from "@/lib/events";
 
@@ -70,6 +72,7 @@ function EventsAdmin() {
   const qc = useQueryClient();
   const [form, setForm] = useState<EventForm | null>(null);
   const [saving, setSaving] = useState(false);
+  const [openRsvps, setOpenRsvps] = useState<string | null>(null);
   const { data } = useQuery({ queryKey: ["admin", "private-events"], queryFn: () => listPrivateEvents() });
 
   function open(row: Row | null) {
@@ -157,6 +160,7 @@ function EventsAdmin() {
           <Input value={form.code} maxLength={6} onChange={(e) => set({ code: e.target.value.toUpperCase() })} placeholder={form.id ? "Leave blank to keep current code" : "6 letters/numbers"} className="w-48 font-mono uppercase" />
           <Button type="button" variant="outline" size="sm" onClick={() => set({ code: randomCode() })}>Generate</Button>
         </div>
+        <InviteQr code={form.code} />
         <p className="mt-2 text-xs text-muted-foreground">
           Codes are stored scrambled and can't be viewed after saving — share it with guests when you create the event. Setting a new code replaces the old one.
         </p>
@@ -237,7 +241,7 @@ function EventsAdmin() {
         {(data ?? []).map((row) => {
           const ended = Date.parse(row.ends_at) <= now;
           return (
-            <div key={row.id} className="flex flex-wrap items-center gap-3 p-3">
+            <div key={row.id}><div className="flex flex-wrap items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <p className="font-display text-lg uppercase tracking-wide">{row.title}</p>
                 <p className="text-xs text-muted-foreground">
@@ -253,7 +257,8 @@ function EventsAdmin() {
               <Button size="sm" variant={row.is_locked ? "outline" : "ghost"} onClick={() => toggleLock(row)}>
                 {row.is_locked ? <><LockOpen className="h-4 w-4" /> Unlock</> : <><Lock className="h-4 w-4" /> Lock & kick out</>}
               </Button>
-            </div>
+              <Button size="sm" variant="ghost" onClick={() => setOpenRsvps(openRsvps === row.id ? null : row.id)}><Users className="h-4 w-4" /> RSVPs</Button>
+            </div>{openRsvps === row.id && <EventRsvps eventId={row.id} />}</div>
           );
         })}
       </div>
